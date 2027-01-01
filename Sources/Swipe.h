@@ -16,6 +16,10 @@ typedef struct {
     double began;
     bool tapPossible;
     bool locked;
+    float lastDistance;
 } GestureSession;
 
 GestureKind recognize(GestureSession *session, const Contact *points, int count, double time);
+
+// After a pinch or spread, follow the original pair until either contact leaves.
+bool updateMagnification(GestureSession *session, const Contact *points, int count, double *delta);

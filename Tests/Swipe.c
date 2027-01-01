@@ -36,10 +36,22 @@ static void testPinchAndSpread(void) {
     assert(recognize(&session, wide, 2, 0) == NoGesture);
     assert(recognize(&session, narrow, 2, .04) == NoGesture);
     assert(recognize(&session, narrow, 2, .1) == Pinch);
+    double delta;
+    assert(updateMagnification(&session, narrow, 2, &delta) && delta == 0);
+    assert(updateMagnification(&session, wide, 2, &delta) && delta > 0);
+    double scale = 1 + delta;
+    assert(updateMagnification(&session, narrow, 2, &delta) && delta < 0);
+    scale *= 1 + delta;
+    assert(scale > .99999 && scale < 1.00001);
+    Contact replacement[] = {{1,.3,.3},{3,.7,.7}};
+    assert(!updateMagnification(&session, replacement, 2, &delta));
+    assert(!updateMagnification(&session, wide, 1, &delta));
+    assert(!updateMagnification(&session, NULL, 0, &delta));
     assert(recognize(&session, wide, 2, .15) == NoGesture);
     assert(recognize(&session, NULL, 0, .2) == NoGesture);
     recognize(&session, narrow, 2, 0);
     assert(recognize(&session, wide, 2, .1) == Spread);
+    assert(updateMagnification(&session, narrow, 2, &delta) && delta < 0);
     assert(recognize(&session, NULL, 0, .2) == NoGesture);
 
     // A single moving finger can change separation without a pinch.

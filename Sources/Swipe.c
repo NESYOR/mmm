@@ -77,6 +77,26 @@ GestureKind recognize(GestureSession *session, const Contact *points, int count,
 
     if (count < 2 || count < session->peak || time - session->began < 0.075) return NoGesture;
     GestureKind result = motion(session, points, dx, dy, x, y);
+    if (result == Pinch || result == Spread)
+        session->lastDistance = distanceBetween(points[0], points[1]);
     if (result != NoGesture) session->locked = true;
     return result;
+}
+
+bool updateMagnification(GestureSession *session, const Contact *points, int count, double *delta) {
+    *delta = 0;
+    if (count != 2 || session->lastDistance <= 0) return false;
+    int a = session->start[0].id;
+    int b = session->start[1].id;
+    if (!((points[0].id == a && points[1].id == b) ||
+          (points[0].id == b && points[1].id == a))) return false;
+
+    float distance = distanceBetween(points[0], points[1]);
+    float change = distance - session->lastDistance;
+    if (fabsf(change) >= 0.002f) {
+        // Scaling by exp(change) makes equal outward and inward travel cancel.
+        *delta = expm1(2.0 * change);
+        session->lastDistance = distance;
+    }
+    return true;
 }

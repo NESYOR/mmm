@@ -29,6 +29,7 @@ flowchart TD
     Global --> Action
     Action --> Open[Open an app, file, or folder]
     Action --> System[Send a system keyboard shortcut]
+    Action --> Zoom[Send trackpad magnification events]
     Action --> Shortcut[Run an Apple Shortcut]
     Action --> Off[Off or unassigned: do nothing]
 ```
@@ -65,7 +66,15 @@ The first 75 ms give additional fingers time to land. If another finger lands be
 - **Tap** with two, three, or four fingers. Land all fingers within 100 ms and lift them within 250 ms of the first touch. Keep movement within 0.04 normalized units. The action fires on the last lift, using the highest simultaneous finger count.
 - **Pinch** by moving two fingers toward each other. **Spread** by moving them apart. Each finger must move at least 0.035 normalized units in opposing directions, and the distance between them must change by at least 0.12 units. The same 75–800 ms window applies as for swipes.
 
-Each gesture runs its assigned action once. For example, you can map spread and pinch to separate Apple Shortcuts for zooming in and out.
+### Zooming web pages
+
+1. Open the mouse menu and select **Editing → Choose application…**. Pick your browser, such as Safari.
+2. Set **2 fingers · Pinch → Zoom Out** and **2 fingers · Spread → Zoom In**.
+3. Bring a web page to the front and try each gesture. If prompted, allow Multi Magic Mouse in **System Settings → Privacy & Security → Accessibility** and retry.
+
+Position the pointer over the page, spread to magnify, and pinch to return to normal size. You can reverse direction without lifting your fingers. Lifting ends the gesture. The browser controls how long the magnification stays visible. Repeat the setup for each browser you want to control.
+
+Zoom uses experimental [Quartz gesture fields](https://github.com/noah-nuebling/mac-mouse-fix/discussions/366) to simulate a trackpad pinch. Support depends on the browser and macOS version. [Safari treats pinch magnification as temporary](https://support.apple.com/en-mide/guide/safari/ibrw1068/mac). **Test action** sends one magnification step. Use the physical gesture over a web page to test continuous zoom.
 
 ### Choosing and running an action
 

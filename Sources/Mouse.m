@@ -18,6 +18,12 @@ static void (*unregisterFrame)(CFTypeRef, Callback);
 static int (*stopDevice)(CFTypeRef);
 static GestureHandler onGesture;
 static GestureSession session;
+static ZoomHandler activeZoom;
+
+static void finishZoom(void) {
+    if (activeZoom) activeZoom(0, true);
+    activeZoom = nil;
+}
 
 typedef struct {
     Contact points[4];
@@ -36,15 +42,23 @@ static int receive(CFTypeRef device, Touch *touches, int count, double time, int
     }
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!mouse || device != mouse) return;
+        if (activeZoom) {
+            double delta;
+            if (!updateMagnification(&session, frame.points, frame.count, &delta))
+                finishZoom();
+            else if (delta != 0)
+                activeZoom(delta, false);
+        }
         // A tap completes on the empty frame, when recognize resets the session.
         int fingers = frame.count ? frame.count : session.peak;
         GestureKind kind = recognize(&session, frame.points, frame.count, time);
-        if (kind != NoGesture) onGesture(fingers, kind);
+        if (kind != NoGesture) activeZoom = onGesture(fingers, kind);
     });
     return 0;
 }
 
 void disconnectMouse(void) {
+    finishZoom();
     if (mouse) {
         unregisterFrame(mouse, receive);
         stopDevice(mouse);

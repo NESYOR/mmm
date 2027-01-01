@@ -18,9 +18,13 @@ static void message(NSString *title, NSString *detail) {
     [alert runModal];
 }
 
-static void pressKey(CGKeyCode key, CGEventFlags flags) {
+static BOOL canPostEvents(void) {
     NSDictionary *options = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt: @YES};
-    if (!AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options)) return;
+    return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
+}
+
+static void pressKey(CGKeyCode key, CGEventFlags flags) {
+    if (!canPostEvents()) return;
     CGEventRef down = CGEventCreateKeyboardEvent(NULL, key, true);
     CGEventRef up = CGEventCreateKeyboardEvent(NULL, key, false);
     if (down && up) {
@@ -33,7 +37,35 @@ static void pressKey(CGKeyCode key, CGEventFlags flags) {
     if (up) CFRelease(up);
 }
 
-static void runAction(NSDictionary *action) {
+// Quartz gesture fields are private. HID phase values differ from NSEventPhase.
+typedef enum { ZoomBegan = 1, ZoomChanged = 2, ZoomEnded = 4 } ZoomPhase;
+
+static void postZoom(ZoomPhase phase, double delta) {
+    CGEventRef event = CGEventCreate(NULL);
+    if (!event) return;
+    CGEventSetType(event, 29); // Gesture
+    CGEventSetIntegerValueField(event, 110, 8); // Magnify
+    CGEventSetIntegerValueField(event, 132, phase);
+    CGEventSetDoubleValueField(event, 113, delta);
+    CGEventPost(kCGHIDEventTap, event);
+    CFRelease(event);
+}
+
+static ZoomHandler startZoom(BOOL zoomIn, BOOL continuous) {
+    if (!canPostEvents()) return nil;
+    postZoom(ZoomBegan, 0);
+    double scale = continuous ? 1.06 : 1.2;
+    postZoom(ZoomChanged, zoomIn ? scale - 1 : 1 / scale - 1);
+    if (!continuous) {
+        postZoom(ZoomEnded, 0);
+        return nil;
+    }
+    return ^(double delta, bool ended) {
+        postZoom(ended ? ZoomEnded : ZoomChanged, delta);
+    };
+}
+
+static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     NSString *kind = action[@"kind"];
     NSString *value = action[@"value"];
     if ([kind isEqual:@"Control Center"]) {
@@ -42,6 +74,10 @@ static void runAction(NSDictionary *action) {
         pressKey(126, kCGEventFlagMaskControl);
     } else if ([kind isEqual:@"Spotlight"]) {
         pressKey(49, kCGEventFlagMaskCommand);
+    } else if ([kind isEqual:@"Zoom Out"]) {
+        return startZoom(NO, gestureKind == Pinch);
+    } else if ([kind isEqual:@"Zoom In"]) {
+        return startZoom(YES, gestureKind == Spread);
     } else if ([kind isEqual:@"Open"]) {
         if (![NSWorkspace.sharedWorkspace openURL:[NSURL fileURLWithPath:value]])
             message(@"Couldn’t open item", value);
@@ -51,6 +87,7 @@ static void runAction(NSDictionary *action) {
         if (![NSWorkspace.sharedWorkspace openURL:url.URL])
             message(@"Couldn’t open Shortcuts", value);
     }
+    return nil;
 }
 
 @interface App : NSObject <NSApplicationDelegate, NSMenuDelegate>
@@ -87,11 +124,11 @@ static void runAction(NSDictionary *action) {
 }
 
 - (void)scan:(id)sender {
-    self.connection = connectMouse(^(int count, GestureKind kind) {
+    self.connection = connectMouse(^ZoomHandler(int count, GestureKind kind) {
         self.lastGesture = gesture(count, kind);
-        if (self.paused || self.editing) return;
+        if (self.paused || self.editing) return nil;
         NSString *bundle = NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier;
-        runAction([self actionFor:self.lastGesture scope:bundle ?: global]);
+        return runAction([self actionFor:self.lastGesture scope:bundle ?: global], kind);
     });
 }
 
@@ -140,7 +177,8 @@ static void runAction(NSDictionary *action) {
                 [choices addItem:NSMenuItem.separatorItem];
             }
             for (NSString *kind in @[@"Open app, file or folder…", @"Run Shortcut…",
-                                     @"Control Center", @"Mission Control", @"Spotlight", @"Off"]) {
+                                     @"Control Center", @"Mission Control", @"Spotlight",
+                                     @"Zoom Out", @"Zoom In", @"Off"]) {
                 [self add:kind to:choices action:@selector(assignAction:) data:name];
             }
             if (![self.scope isEqual:global])
@@ -153,7 +191,7 @@ static void runAction(NSDictionary *action) {
 
 - (void)toggle:(id)sender { self.paused = !self.paused; }
 - (void)quit:(id)sender { [NSApp terminate:nil]; }
-- (void)test:(NSMenuItem *)sender { runAction(sender.representedObject); }
+- (void)test:(NSMenuItem *)sender { runAction(sender.representedObject, NoGesture); }
 
 - (NSURL *)pickItem:(BOOL)appOnly {
     self.editing = YES;
