@@ -1,18 +1,30 @@
 APP = build/MultiMagicMouse.app
 SOURCES = Sources/Main.m Sources/Sensitivity.m Sources/Mouse.m Sources/Swipe.c
+EXECUTABLE = $(APP)/Contents/MacOS/MultiMagicMouse
+RESOURCES = $(APP)/Contents/Resources
 
 .PHONY: app run test
-app: $(APP)/Contents/MacOS/MultiMagicMouse
+app: $(APP)/Contents/_CodeSignature/CodeResources
 
-$(APP)/Contents/MacOS/MultiMagicMouse: $(SOURCES) Sources/Mouse.h Sources/Sensitivity.h Sources/Swipe.h Info.plist Resources/Mouse.icns Makefile
-	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
-	cp Info.plist $(APP)/Contents/
-	cp Resources/Mouse.icns $(APP)/Contents/Resources/
+$(EXECUTABLE): $(SOURCES) Sources/Mouse.h Sources/Sensitivity.h Sources/Swipe.h Makefile
+	mkdir -p $(@D)
 	xcrun clang -Wall -fobjc-arc -mmacosx-version-min=13.0 $(SOURCES) \
 		-framework Cocoa -framework ApplicationServices -framework UniformTypeIdentifiers -o $@
+
+$(APP)/Contents/Info.plist: Info.plist
+	mkdir -p $(@D)
+	cp $< $@
+
+$(RESOURCES)/%: Resources/%
+	mkdir -p $(@D)
+	cp $< $@
+
+$(APP)/Contents/_CodeSignature/CodeResources: $(EXECUTABLE) $(APP)/Contents/Info.plist $(RESOURCES)/Mouse.icns $(RESOURCES)/MenuMouse.png
 	codesign --force --sign - $(APP)
+	touch $(APP)
 
 run: app
+	$(EXECUTABLE) --quit-running-copy
 	open $(APP)
 
 test:

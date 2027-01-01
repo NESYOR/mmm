@@ -130,8 +130,15 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     self.bindings = [[NSUserDefaults.standardUserDefaults dictionaryForKey:@"bindings"] mutableCopy]
         ?: [NSMutableDictionary dictionary];
     self.status = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
-    NSImage *icon = [NSApp.applicationIconImage copy];
+    NSBundle *bundle = NSBundle.mainBundle;
+    NSURL *iconURL = [bundle URLForResource:@"MenuMouse" withExtension:@"png"];
+    NSImage *icon = iconURL ? [[NSImage alloc] initWithContentsOfURL:iconURL] : nil;
+    if (!icon.isValid) {
+        NSLog(@"Could not load MenuMouse.png from %@", bundle.resourceURL);
+        icon = [NSApp.applicationIconImage copy];
+    }
     icon.size = NSMakeSize(16, 16);
+    icon.template = NO;
     icon.accessibilityDescription = @"Multi Magic Mouse";
     self.status.button.image = icon;
     self.status.button.imagePosition = NSImageOnly;
@@ -299,8 +306,31 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
 }
 @end
 
+// Used by make run. Leave copies installed in other directories alone.
+static int quitRunningCopy(void) {
+    NSBundle *bundle = NSBundle.mainBundle;
+    NSString *target = bundle.bundlePath.stringByResolvingSymlinksInPath;
+    for (NSRunningApplication *app in
+         [NSRunningApplication runningApplicationsWithBundleIdentifier:bundle.bundleIdentifier]) {
+        if (app.processIdentifier == NSProcessInfo.processInfo.processIdentifier) continue;
+        if (![app.bundleURL.path.stringByResolvingSymlinksInPath isEqual:target]) continue;
+        [app terminate];
+        NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5];
+        while (!app.isTerminated && deadline.timeIntervalSinceNow > 0) {
+            [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        }
+        if (!app.isTerminated) {
+            NSLog(@"Quit Multi Magic Mouse from the menu bar and retry make run.");
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int main(void) {
     @autoreleasepool {
+        if ([NSProcessInfo.processInfo.arguments containsObject:@"--quit-running-copy"])
+            return quitRunningCopy();
         NSApplication *application = NSApplication.sharedApplication;
         App * __attribute__((objc_precise_lifetime)) delegate = [App new];
         application.delegate = delegate;

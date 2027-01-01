@@ -4,7 +4,7 @@ A local macOS menu bar prototype with optional one-finger tap to click and 17 co
 
 ## Try it on a Mac
 
-Use macOS 13 or later with Xcode Command Line Tools installed. Connect the Magic Mouse over Bluetooth. From the project directory run `make run`. This builds and ad-hoc signs `build/MultiMagicMouse.app`.
+Use macOS 13 or later with Xcode Command Line Tools installed. Connect the Magic Mouse over Bluetooth. From the project directory run `make run`. This builds and ad-hoc signs `build/MultiMagicMouse.app`, quits any running copy from that build directory, and opens the updated app.
 
 1. Click the mouse icon in the menu bar. All gestures start off. If needed, choose **Rescan devices** after connecting or waking the mouse.
 2. Tap the mouse surface with two fingers, then reopen the menu. **Last gesture** should show **2 fingers · Tap**. Try a swipe, pinch, or spread and lift all fingers between attempts.
