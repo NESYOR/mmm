@@ -4,6 +4,7 @@
 <dict>
     <key>CFBundleIdentifier</key><string>local.multimagicmouse.app</string>
     <key>CFBundleName</key><string>Multi Magic Mouse</string>
+    <key>CFBundleIconFile</key><string>Mouse.icns</string>
     <key>CFBundleExecutable</key><string>MultiMagicMouse</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleVersion</key><string>1</string>

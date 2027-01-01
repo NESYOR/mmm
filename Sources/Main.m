@@ -130,8 +130,10 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     self.bindings = [[NSUserDefaults.standardUserDefaults dictionaryForKey:@"bindings"] mutableCopy]
         ?: [NSMutableDictionary dictionary];
     self.status = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
-    self.status.button.image = [NSImage imageWithSystemSymbolName:@"computermouse"
-                                      accessibilityDescription:@"Multi Magic Mouse"];
+    NSImage *icon = [NSApp.applicationIconImage copy];
+    icon.size = NSMakeSize(16, 16);
+    icon.accessibilityDescription = @"Multi Magic Mouse";
+    self.status.button.image = icon;
     self.status.button.imagePosition = NSImageOnly;
     NSMenu *menu = [NSMenu new];
     menu.delegate = self;
