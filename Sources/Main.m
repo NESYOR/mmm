@@ -124,7 +124,7 @@ static void runAction(NSDictionary *action) {
     }
     [self add:@"Choose application…" to:scopes action:@selector(selectScope:) data:nil];
 
-    for (int count = 3; count <= 4; count++) {
+    for (int count = 2; count <= 4; count++) {
         [menu addItem:NSMenuItem.separatorItem];
         for (Direction d = Left; d <= Down; d++) {
             NSString *name = gesture(count,d);

@@ -1,13 +1,13 @@
 # Multi Magic Mouse
 
-A local macOS menu bar prototype for three- and four-finger swipes in four directions.
+A local macOS menu bar prototype with 12 configurable swipes. Use two, three, or four fingers to swipe left, right, up, or down.
 
 ## Try it on a Mac
 
 Use macOS 13 or later with Xcode Command Line Tools installed. Connect the Magic Mouse over Bluetooth. From the project directory run `make run`. This builds and ad-hoc signs `build/MultiMagicMouse.app`.
 
 1. Click the mouse icon in the menu bar. All gestures start off. If needed, choose **Rescan devices** after connecting or waking the mouse.
-2. Place three fingers on the mouse. Check the number beside the icon, swipe together, then lift all fingers. Reopen the menu to check **Last swipe**. Repeat with four fingers to see whether the hardware reports all four.
+2. Place two fingers on the mouse. Check the number beside the icon, swipe together, then lift all fingers. Reopen the menu to check **Last swipe**. Repeat with three and four fingers to see how many contacts the hardware reports.
 3. Under **Editing · All apps**, leave **All apps** selected to change global defaults. Choose **3 fingers · Up** and then **Control Center**. Use **Test action** in the same submenu to try it. Allow Accessibility access in System Settings → Privacy & Security when prompted, then retry. The system actions send Fn-C, Control-Up or Command-Space and depend on macOS keyboard settings.
 4. To customize one app, use **Editing → Choose application…**, pick the app, then assign a gesture. The editing selection only controls which settings you change. During use the frontmost app determines the active mappings. **Off** disables a default in that app. **Use default** removes the override.
 5. For custom automation, create a shortcut in Apple Shortcuts and select **Run Shortcut…** with its exact name. For example, a shortcut can open several work apps together. **Open app, file or folder…** stores a local path. Reassign it if the item moves.

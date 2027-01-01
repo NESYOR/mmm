@@ -14,7 +14,7 @@ Direction recognize(Swipe *session, const Contact *points, int count, double tim
         session->locked = true;
         return NoSwipe;
     }
-    if (count < 3) return NoSwipe;
+    if (count < 2) return NoSwipe;
     if (count > session->peak) {
         session->peak = count;
         session->began = time;
@@ -40,7 +40,7 @@ Direction recognize(Swipe *session, const Contact *points, int count, double tim
         y += dy[i] / count;
     }
 
-    // Give a fourth finger time to land before committing a three-finger swipe.
+    // Give additional fingers time to land before committing a swipe.
     if (time - session->began < 0.075) return NoSwipe;
     bool horizontal = fabsf(x) > fabsf(y);
     float along = horizontal ? x : y;
