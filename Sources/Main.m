@@ -5,9 +5,9 @@
 
 static NSString *const global = @"*";
 
-static NSString *gesture(int fingers, Direction direction) {
-    NSArray *names = @[@"", @"Left", @"Right", @"Up", @"Down"];
-    return [NSString stringWithFormat:@"%d fingers · %@", fingers, names[direction]];
+static NSString *gesture(int fingers, GestureKind kind) {
+    NSArray *names = @[@"", @"Left", @"Right", @"Up", @"Down", @"Tap", @"Pinch", @"Spread"];
+    return [NSString stringWithFormat:@"%d fingers · %@", fingers, names[kind]];
 }
 
 static void message(NSString *title, NSString *detail) {
@@ -56,7 +56,7 @@ static void runAction(NSDictionary *action) {
 @interface App : NSObject <NSApplicationDelegate, NSMenuDelegate>
 @property(strong) NSStatusItem *status;
 @property(copy) NSString *connection;
-@property(copy) NSString *lastSwipe;
+@property(copy) NSString *lastGesture;
 @property(copy) NSString *scope;
 @property(strong) NSMutableDictionary *bindings;
 @property BOOL paused;
@@ -71,7 +71,7 @@ static void runAction(NSDictionary *action) {
     self.status = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
     self.status.button.image = [NSImage imageWithSystemSymbolName:@"computermouse"
                                       accessibilityDescription:@"Multi Magic Mouse"];
-    self.status.button.imagePosition = NSImageLeading;
+    self.status.button.imagePosition = NSImageOnly;
     NSMenu *menu = [NSMenu new];
     menu.delegate = self;
     self.status.menu = menu;
@@ -87,14 +87,11 @@ static void runAction(NSDictionary *action) {
 }
 
 - (void)scan:(id)sender {
-    self.status.button.title = @"";
-    self.connection = connectMouse(^(int count, Direction direction) {
-        self.status.button.title = count ? [NSString stringWithFormat:@" %d", count] : @"";
-        if (!direction) return;
-        self.lastSwipe = gesture(count, direction);
+    self.connection = connectMouse(^(int count, GestureKind kind) {
+        self.lastGesture = gesture(count, kind);
         if (self.paused || self.editing) return;
         NSString *bundle = NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier;
-        runAction([self actionFor:self.lastSwipe scope:bundle ?: global]);
+        runAction([self actionFor:self.lastGesture scope:bundle ?: global]);
     });
 }
 
@@ -108,8 +105,8 @@ static void runAction(NSDictionary *action) {
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
     [self add:self.connection to:menu action:NULL data:nil];
-    if (self.lastSwipe)
-        [self add:[@"Last swipe · " stringByAppendingString:self.lastSwipe] to:menu action:NULL data:nil];
+    if (self.lastGesture)
+        [self add:[@"Last gesture · " stringByAppendingString:self.lastGesture] to:menu action:NULL data:nil];
     [self add:self.paused ? @"Resume actions" : @"Pause actions" to:menu action:@selector(toggle:) data:nil];
     [self add:@"Rescan devices" to:menu action:@selector(scan:) data:nil];
     [menu addItem:NSMenuItem.separatorItem];
@@ -126,8 +123,9 @@ static void runAction(NSDictionary *action) {
 
     for (int count = 2; count <= 4; count++) {
         [menu addItem:NSMenuItem.separatorItem];
-        for (Direction d = Left; d <= Down; d++) {
-            NSString *name = gesture(count,d);
+        GestureKind last = count == 2 ? Spread : Tap;
+        for (GestureKind kind = Left; kind <= last; kind++) {
+            NSString *name = gesture(count, kind);
             NSDictionary *action = [self actionFor:name scope:self.scope];
             NSString *summary = action[@"kind"] ?: @"Off";
             if ([summary isEqual:@"Open"]) summary = [action[@"value"] lastPathComponent];

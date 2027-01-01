@@ -2,49 +2,98 @@
 #include <assert.h>
 #include <stdio.h>
 
+static void testTaps(void) {
+    Contact points[] = {{1,.2,.5},{2,.4,.5},{3,.6,.5},{4,.8,.5}};
+    GestureSession session = {0};
+    for (int n = 2; n <= 4; n++) {
+        for (int i = 1; i <= n; i++)
+            assert(recognize(&session, points, i, i * .015) == NoGesture);
+        for (int i = n - 1; i > 0; i--)
+            assert(recognize(&session, points, i, .15 - i * .01) == NoGesture);
+        assert(session.peak == n);
+        assert(recognize(&session, NULL, 0, .16) == Tap);
+        assert(recognize(&session, NULL, 0, .17) == NoGesture);
+    }
+
+    // Ignore single contacts, long holds, excessive motion and late arrivals.
+    recognize(&session, points, 1, 0);
+    assert(recognize(&session, NULL, 0, .1) == NoGesture);
+    recognize(&session, points, 2, 0);
+    assert(recognize(&session, NULL, 0, .3) == NoGesture);
+    recognize(&session, points, 2, 0);
+    points[0].x += .06;
+    assert(recognize(&session, points, 2, .05) == NoGesture);
+    assert(recognize(&session, NULL, 0, .12) == NoGesture);
+    recognize(&session, points, 1, 0);
+    recognize(&session, points, 2, .15);
+    assert(recognize(&session, NULL, 0, .2) == NoGesture);
+}
+
+static void testPinchAndSpread(void) {
+    Contact wide[] = {{1,.3,.3},{2,.7,.7}};
+    Contact narrow[] = {{2,.6,.6},{1,.4,.4}};
+    GestureSession session = {0};
+    assert(recognize(&session, wide, 2, 0) == NoGesture);
+    assert(recognize(&session, narrow, 2, .04) == NoGesture);
+    assert(recognize(&session, narrow, 2, .1) == Pinch);
+    assert(recognize(&session, wide, 2, .15) == NoGesture);
+    assert(recognize(&session, NULL, 0, .2) == NoGesture);
+    recognize(&session, narrow, 2, 0);
+    assert(recognize(&session, wide, 2, .1) == Spread);
+    assert(recognize(&session, NULL, 0, .2) == NoGesture);
+
+    // A single moving finger can change separation without a pinch.
+    recognize(&session, wide, 2, 0);
+    wide[0].x = .55;
+    assert(recognize(&session, wide, 2, .1) == NoGesture);
+    assert(recognize(&session, NULL, 0, .2) == NoGesture);
+}
+
 int main(void) {
+    testTaps();
+    testPinchAndSpread();
     Contact start[] = {{1,.2,.5},{2,.4,.5},{3,.6,.5},{4,.8,.5}};
     for (int n = 2; n <= 4; n++) {
-        for (Direction d = Left; d <= Down; d++) {
-            Swipe s = {0};
+        for (GestureKind d = Left; d <= Down; d++) {
+            GestureSession s = {0};
             Contact end[4];
             for (int i = 0; i < n; i++) {
                 end[i] = start[n-1-i];
                 end[i].x += .15 * ((d == Right) - (d == Left));
                 end[i].y += .15 * ((d == Up) - (d == Down));
             }
-            assert(recognize(&s,start,n-1,0) == NoSwipe);
-            assert(recognize(&s,start,n,.02) == NoSwipe);
-            assert(recognize(&s,end,n,.05) == NoSwipe);
+            assert(recognize(&s,start,n-1,0) == NoGesture);
+            assert(recognize(&s,start,n,.02) == NoGesture);
+            assert(recognize(&s,end,n,.05) == NoGesture);
             assert(recognize(&s,end,n,.2) == d);
-            assert(recognize(&s,end,n,.3) == NoSwipe);
-            assert(recognize(&s,NULL,0,.4) == NoSwipe);
+            assert(recognize(&s,end,n,.3) == NoGesture);
+            assert(recognize(&s,NULL,0,.4) == NoGesture);
             assert(!s.locked && s.peak == 0);
         }
     }
     Contact moved[] = {{1,.4,.5},{2,.6,.5},{3,.8,.5}};
-    Swipe s = {0};
-    assert(recognize(&s,start,2,0) == NoSwipe);
-    assert(recognize(&s,moved,2,.04) == NoSwipe);
-    assert(recognize(&s,moved,3,.06) == NoSwipe);
+    GestureSession s = {0};
+    assert(recognize(&s,start,2,0) == NoGesture);
+    assert(recognize(&s,moved,2,.04) == NoGesture);
+    assert(recognize(&s,moved,3,.06) == NoGesture);
     assert(recognize(&s,start,3,.2) == Left);
-    s = (Swipe){0};
+    s = (GestureSession){0};
     recognize(&s,start,3,0);
-    assert(recognize(&s,moved,2,.2) == NoSwipe);
-    assert(recognize(&s,start,2,.4) == NoSwipe);
-    s = (Swipe){0};
+    assert(recognize(&s,moved,2,.2) == NoGesture);
+    assert(recognize(&s,start,2,.4) == NoGesture);
+    s = (GestureSession){0};
     recognize(&s,start,4,0);
-    assert(recognize(&s,moved,3,.2) == NoSwipe);
-    assert(recognize(&s,moved,3,.3) == NoSwipe);
-    s = (Swipe){0};
+    assert(recognize(&s,moved,3,.2) == NoGesture);
+    assert(recognize(&s,moved,3,.3) == NoGesture);
+    s = (GestureSession){0};
     recognize(&s,start,3,0);
-    assert(recognize(&s,moved,3,1) == NoSwipe);
-    s = (Swipe){0};
+    assert(recognize(&s,moved,3,1) == NoGesture);
+    s = (GestureSession){0};
     recognize(&s,start,3,0);
     moved[2] = start[2];
-    assert(recognize(&s,moved,3,.2) == NoSwipe);
+    assert(recognize(&s,moved,3,.2) == NoGesture);
     moved[2].x = .8;
     moved[2].id = 5;
-    assert(recognize(&s,moved,3,.3) == NoSwipe);
-    puts("Swipe tests passed");
+    assert(recognize(&s,moved,3,.3) == NoGesture);
+    puts("Gesture tests passed");
 }

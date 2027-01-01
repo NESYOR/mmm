@@ -16,8 +16,8 @@ static CFArrayRef devices;
 static CFTypeRef mouse;
 static void (*unregisterFrame)(CFTypeRef, Callback);
 static int (*stopDevice)(CFTypeRef);
-static FrameHandler onFrame;
-static Swipe swipe;
+static GestureHandler onGesture;
+static GestureSession session;
 
 typedef struct {
     Contact points[4];
@@ -36,8 +36,10 @@ static int receive(CFTypeRef device, Touch *touches, int count, double time, int
     }
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!mouse || device != mouse) return;
-        Direction direction = recognize(&swipe, frame.points, frame.count, time);
-        onFrame(frame.count, direction);
+        // A tap completes on the empty frame, when recognize resets the session.
+        int fingers = frame.count ? frame.count : session.peak;
+        GestureKind kind = recognize(&session, frame.points, frame.count, time);
+        if (kind != NoGesture) onGesture(fingers, kind);
     });
     return 0;
 }
@@ -50,11 +52,11 @@ void disconnectMouse(void) {
     }
     if (devices) CFRelease(devices);
     devices = NULL;
-    swipe = (Swipe){0};
-    onFrame = nil;
+    session = (GestureSession){0};
+    onGesture = nil;
 }
 
-NSString *connectMouse(FrameHandler handler) {
+NSString *connectMouse(GestureHandler handler) {
     disconnectMouse();
     static void *library;
     if (!library) {
@@ -77,7 +79,7 @@ NSString *connectMouse(FrameHandler handler) {
         familyID(device, &family);
         if (family != 112 && family != 113) continue;
         mouse = device;
-        onFrame = handler;
+        onGesture = handler;
         registerFrame(mouse, receive);
         if (start(mouse, 0) == 0) return @"Monitoring Magic Mouse";
         disconnectMouse();

@@ -6,13 +6,16 @@ typedef struct {
     float x, y;
 } Contact;
 
-typedef enum { NoSwipe, Left, Right, Up, Down } Direction;
+typedef enum { NoGesture, Left, Right, Up, Down, Tap, Pinch, Spread } GestureKind;
 
 typedef struct {
     Contact start[4];
     int peak;
+    int previousCount;
+    double firstTouch;
     double began;
+    bool tapPossible;
     bool locked;
-} Swipe;
+} GestureSession;
 
-Direction recognize(Swipe *session, const Contact *points, int count, double time);
+GestureKind recognize(GestureSession *session, const Contact *points, int count, double time);

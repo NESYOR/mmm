@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
 #import "Swipe.h"
 
-typedef void (^FrameHandler)(int fingers, Direction direction);
-NSString *connectMouse(FrameHandler handler);
+typedef void (^GestureHandler)(int fingers, GestureKind kind);
+NSString *connectMouse(GestureHandler handler);
 void disconnectMouse(void);
