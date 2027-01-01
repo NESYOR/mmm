@@ -2,6 +2,31 @@
 #include <assert.h>
 #include <stdio.h>
 
+static void testSingleTap(void) {
+    Contact start = {1,.5,.5};
+    Contact jitter = {1,.51,.5};
+    Contact scroll = {1,.5,.6};
+    GestureSession session = {0};
+
+    assert(recognize(&session, &start, 1, 0) == NoGesture);
+    assert(recognize(&session, &jitter, 1, .08) == NoGesture);
+    assert(recognize(&session, NULL, 0, .12) == Tap);
+    assert(recognize(&session, NULL, 0, .13) == NoGesture);
+
+    // Scrolling can begin after the multi-finger landing window.
+    recognize(&session, &start, 1, 0);
+    assert(recognize(&session, &scroll, 1, .15) == NoGesture);
+    assert(recognize(&session, &start, 1, .18) == NoGesture);
+    assert(recognize(&session, NULL, 0, .2) == NoGesture);
+
+    recognize(&session, &start, 1, 0);
+    assert(recognize(&session, NULL, 0, .3) == NoGesture);
+    session.sensitivity = defaultSensitivity;
+    session.sensitivity.tapDuration = .4;
+    recognize(&session, &start, 1, 0);
+    assert(recognize(&session, NULL, 0, .3) == Tap);
+}
+
 static void testTaps(void) {
     Contact points[] = {{1,.2,.5},{2,.4,.5},{3,.6,.5},{4,.8,.5}};
     GestureSession session = {0};
@@ -15,9 +40,7 @@ static void testTaps(void) {
         assert(recognize(&session, NULL, 0, .17) == NoGesture);
     }
 
-    // Ignore single contacts, long holds, excessive motion and late arrivals.
-    recognize(&session, points, 1, 0);
-    assert(recognize(&session, NULL, 0, .1) == NoGesture);
+    // Ignore long holds, excessive motion and late arrivals.
     recognize(&session, points, 2, 0);
     assert(recognize(&session, NULL, 0, .3) == NoGesture);
     recognize(&session, points, 2, 0);
@@ -110,6 +133,7 @@ static void testSensitivity(void) {
 
 int main(void) {
     testSensitivity();
+    testSingleTap();
     testTaps();
     testPinchAndSpread();
     Contact start[] = {{1,.2,.5},{2,.4,.5},{3,.6,.5},{4,.8,.5}};

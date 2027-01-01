@@ -1,4 +1,5 @@
 #import "Mouse.h"
+#import <CoreGraphics/CoreGraphics.h>
 #include <dlfcn.h>
 
 // Private MultitouchSupport ABI. Only copy active positions while the frame is valid.
@@ -35,6 +36,22 @@ typedef struct {
     int count;
 } Frame;
 
+static bool mouseUsedDuringTap(double duration) {
+    CGEventSourceStateID source = kCGEventSourceStateHIDSystemState;
+    if (CGEventSourceButtonState(source, kCGMouseButtonLeft) ||
+        CGEventSourceButtonState(source, kCGMouseButtonRight)) return true;
+
+    // Touch frames and physical button events can arrive a few milliseconds apart.
+    const CGEventType events[] = {kCGEventLeftMouseDown, kCGEventLeftMouseUp,
+                                  kCGEventRightMouseDown, kCGEventRightMouseUp,
+                                  kCGEventScrollWheel};
+    for (size_t i = 0; i < sizeof(events) / sizeof(events[0]); i++) {
+        if (CGEventSourceSecondsSinceLastEventType(source, events[i]) <= duration + 0.02)
+            return true;
+    }
+    return false;
+}
+
 static int receive(CFTypeRef device, Touch *touches, int count, double time, int number) {
     Frame frame = {0};
     for (int i = 0; i < count; i++) {
@@ -58,7 +75,9 @@ static int receive(CFTypeRef device, Touch *touches, int count, double time, int
         if (!session.peak && frame.count) session.sensitivity = sensitivity;
         // A tap completes on the empty frame, when recognize resets the session.
         int fingers = frame.count ? frame.count : session.peak;
+        double duration = time - session.firstTouch;
         GestureKind kind = recognize(&session, frame.points, frame.count, time);
+        if (kind == Tap && fingers == 1 && mouseUsedDuringTap(duration)) return;
         if (kind != NoGesture) activeZoom = onGesture(fingers, kind);
     });
     return 0;

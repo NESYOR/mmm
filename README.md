@@ -1,6 +1,6 @@
 # Multi Magic Mouse
 
-A local macOS menu bar prototype with 17 configurable gestures. Tap or swipe left, right, up, or down with two, three, or four fingers. Pinch or spread with two fingers.
+A local macOS menu bar prototype with optional one-finger tap to click and 17 configurable gestures. Tap or swipe left, right, up, or down with two, three, or four fingers. Pinch or spread with two fingers.
 
 ## Try it on a Mac
 
@@ -13,6 +13,12 @@ Use macOS 13 or later with Xcode Command Line Tools installed. Connect the Magic
 5. For custom automation, create a shortcut in Apple Shortcuts and select **Run Shortcut…** with its exact name. For example, a shortcut can open several work apps together. **Open app, file or folder…** stores a local path. Reassign it if the item moves.
 
 Choose **Pause actions** to test recognition without running mappings. The menu bar icon stays static. Open the menu to see the finger count and type of the last recognized gesture.
+
+## Tap to click
+
+Enable **Settings → Tap to Click** in the mouse menu and allow Accessibility access when prompted. Rest the pointer over an item, lightly tap the mouse with one finger, then lift. The app sends a single left click at the pointer when you lift. The setting starts off, applies across apps, and persists across restarts.
+
+The default maximum tap duration is 250 ms. Adjust it under **Settings → Sensitivity…**. A long hold, finger movement beyond the tap threshold, or a detected physical button press or scroll cancels the click. **Pause actions** also pauses tap to click.
 
 ## Adjust sensitivity
 
@@ -35,7 +41,8 @@ Multi Magic Mouse runs locally in the macOS menu bar. The app uses Objective-C a
 flowchart TD
     Mouse[Magic Mouse] -->|Bluetooth| MT[macOS MultitouchSupport]
     MT -->|Touch frames| Recognizer[Identify swipe, tap, pinch, or spread]
-    Recognizer -->|Recognized gesture| Lookup{Override for the frontmost app?}
+    Recognizer -->|One-finger tap when enabled| Click[Left click at pointer]
+    Recognizer -->|Multi-finger gesture| Lookup{Override for the frontmost app?}
     Lookup -->|Yes| App[Use app mapping]
     Lookup -->|No| Global[Use global mapping]
     App --> Action{Selected action}

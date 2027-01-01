@@ -7,6 +7,7 @@
 static NSString *const global = @"*";
 
 static NSString *gesture(int fingers, GestureKind kind) {
+    if (fingers == 1) return @"1 finger · Tap";
     NSArray *names = @[@"", @"Left", @"Right", @"Up", @"Down", @"Tap", @"Pinch", @"Spread"];
     return [NSString stringWithFormat:@"%d fingers · %@", fingers, names[kind]];
 }
@@ -22,6 +23,25 @@ static void message(NSString *title, NSString *detail) {
 static BOOL canPostEvents(void) {
     NSDictionary *options = @{(__bridge NSString *)kAXTrustedCheckOptionPrompt: @YES};
     return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
+}
+
+static void clickAtPointer(void) {
+    if (!AXIsProcessTrusted()) return;
+    CGEventRef current = CGEventCreate(NULL);
+    if (!current) return;
+    CGPoint location = CGEventGetLocation(current);
+    CFRelease(current);
+
+    CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, location, kCGMouseButtonLeft);
+    CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, location, kCGMouseButtonLeft);
+    if (down && up) {
+        CGEventSetIntegerValueField(down, kCGMouseEventClickState, 1);
+        CGEventSetIntegerValueField(up, kCGMouseEventClickState, 1);
+        CGEventPost(kCGHIDEventTap, down);
+        CGEventPost(kCGHIDEventTap, up);
+    }
+    if (down) CFRelease(down);
+    if (up) CFRelease(up);
 }
 
 static void pressKey(CGKeyCode key, CGEventFlags flags) {
@@ -98,6 +118,7 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
 @property(copy) NSString *lastGesture;
 @property(copy) NSString *scope;
 @property(strong) NSMutableDictionary *bindings;
+@property BOOL tapToClick;
 @property BOOL paused;
 @property BOOL editing;
 @end
@@ -105,6 +126,7 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
 @implementation App
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     self.scope = global;
+    self.tapToClick = [NSUserDefaults.standardUserDefaults boolForKey:@"tapToClick"];
     self.bindings = [[NSUserDefaults.standardUserDefaults dictionaryForKey:@"bindings"] mutableCopy]
         ?: [NSMutableDictionary dictionary];
     self.status = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
@@ -128,8 +150,13 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
 
 - (void)scan:(id)sender {
     self.connection = connectMouse(^ZoomHandler(int count, GestureKind kind) {
+        if (count == 1 && !self.tapToClick) return nil;
         self.lastGesture = gesture(count, kind);
         if (self.paused || self.editing) return nil;
+        if (count == 1 && kind == Tap) {
+            clickAtPointer();
+            return nil;
+        }
         NSString *bundle = NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier;
         return runAction([self actionFor:self.lastGesture scope:bundle ?: global], kind);
     });
@@ -150,6 +177,8 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     [self add:self.paused ? @"Resume actions" : @"Pause actions" to:menu action:@selector(toggle:) data:nil];
     NSMenu *settings = [NSMenu new];
     [self add:@"Settings" to:menu action:NULL data:nil].submenu = settings;
+    NSMenuItem *tap = [self add:@"Tap to Click" to:settings action:@selector(toggleTapToClick:) data:nil];
+    tap.state = self.tapToClick ? NSControlStateValueOn : NSControlStateValueOff;
     [self add:@"Sensitivity…" to:settings action:@selector(showSensitivity:) data:nil];
     [self add:@"Rescan devices" to:menu action:@selector(scan:) data:nil];
     [menu addItem:NSMenuItem.separatorItem];
@@ -193,6 +222,12 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     }
     [menu addItem:NSMenuItem.separatorItem];
     [self add:@"Quit Multi Magic Mouse" to:menu action:@selector(quit:) data:nil];
+}
+
+- (void)toggleTapToClick:(id)sender {
+    self.tapToClick = !self.tapToClick;
+    [NSUserDefaults.standardUserDefaults setBool:self.tapToClick forKey:@"tapToClick"];
+    if (self.tapToClick) canPostEvents();
 }
 
 - (void)showSensitivity:(id)sender {

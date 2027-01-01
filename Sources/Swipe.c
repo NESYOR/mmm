@@ -39,7 +39,7 @@ static GestureKind motion(const GestureSession *session, const Contact *points,
 
 GestureKind recognize(GestureSession *session, const Contact *points, int count, double time) {
     if (count == 0) {
-        bool tap = !session->locked && session->tapPossible && session->peak >= 2
+        bool tap = !session->locked && session->tapPossible && session->peak >= 1
                 && time - session->firstTouch <= session->sensitivity.tapDuration;
         *session = (GestureSession){0};
         return tap ? Tap : NoGesture;
@@ -64,7 +64,9 @@ GestureKind recognize(GestureSession *session, const Contact *points, int count,
         memcpy(session->start, points, count * sizeof(Contact));
         return NoGesture;
     }
-    if (session->peak == 1 && time - session->firstTouch > 0.1) return NoGesture;
+    // Keep checking motion for the full tap window, even after the landing delay.
+    if (session->peak == 1 && time - session->firstTouch > session->sensitivity.tapDuration)
+        return NoGesture;
     if (time - session->began > session->sensitivity.motionTimeout) {
         session->locked = true;
         return NoGesture;
