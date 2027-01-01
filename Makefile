@@ -1,10 +1,10 @@
 APP = build/MultiMagicMouse.app
-SOURCES = Sources/Main.m Sources/Mouse.m Sources/Swipe.c
+SOURCES = Sources/Main.m Sources/Sensitivity.m Sources/Mouse.m Sources/Swipe.c
 
 .PHONY: app run test
 app: $(APP)/Contents/MacOS/MultiMagicMouse
 
-$(APP)/Contents/MacOS/MultiMagicMouse: $(SOURCES) Sources/Mouse.h Sources/Swipe.h Info.plist Makefile
+$(APP)/Contents/MacOS/MultiMagicMouse: $(SOURCES) Sources/Mouse.h Sources/Sensitivity.h Sources/Swipe.h Info.plist Makefile
 	mkdir -p $(APP)/Contents/MacOS
 	cp Info.plist $(APP)/Contents/
 	xcrun clang -Wall -fobjc-arc -mmacosx-version-min=13.0 $(SOURCES) \

@@ -9,6 +9,18 @@ typedef struct {
 typedef enum { NoGesture, Left, Right, Up, Down, Tap, Pinch, Spread } GestureKind;
 
 typedef struct {
+    float swipeDistance;
+    float pinchDistance;
+    double zoomSensitivity;
+    double placementDelay;
+    double tapDuration;
+    double motionTimeout;
+} GestureSensitivity;
+
+extern const GestureSensitivity defaultSensitivity;
+
+typedef struct {
+    GestureSensitivity sensitivity;
     Contact start[4];
     int peak;
     int previousCount;

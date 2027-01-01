@@ -14,6 +14,19 @@ Use macOS 13 or later with Xcode Command Line Tools installed. Connect the Magic
 
 Choose **Pause actions** to test recognition without running mappings. The menu bar icon stays static. Open the menu to see the finger count and type of the last recognized gesture.
 
+## Adjust sensitivity
+
+Open **Settings → Sensitivity…** from the mouse menu. The sliders save automatically and apply across apps starting with the next gesture. **Restore Defaults** resets only the six sliders. Your gesture mappings are stored separately.
+
+| Setting | Default | Effect |
+|---|---:|---|
+| Swipe distance | 12% | Lower it to trigger a swipe with less movement. |
+| Pinch / spread distance | 12% | Lower it to recognize smaller changes in finger separation. |
+| Zoom sensitivity | 2.0× | Raise it to magnify faster after zoom starts. |
+| Finger placement delay | 75 ms | Raise it if two-finger swipes fire before your third finger lands. |
+| Maximum tap duration | 250 ms | Raise it to allow slower taps. |
+| Swipe / pinch timeout | 800 ms | Raise it to allow more time to start a swipe, pinch, or spread. |
+
 ## How it works
 
 Multi Magic Mouse runs locally in the macOS menu bar. The app uses Objective-C and C and requires no external server or third-party runtime.
@@ -51,7 +64,7 @@ For a three-finger swipe to the right, [Swipe.c](Sources/Swipe.c) matches each c
   ╰─────────╯        ╰─────────╯
 ```
 
-| Recognition rule | Threshold |
+| Recognition rule | Default threshold |
 |---|---|
 | Active fingers | 2, 3, or 4 |
 | Time since the current finger count was reached | 75–800 ms |
@@ -62,6 +75,8 @@ For a three-finger swipe to the right, [Swipe.c](Sources/Swipe.c) matches each c
 The first 75 ms give additional fingers time to land. If another finger lands before recognition, the recognizer records fresh starting positions and restarts the timer. Once it recognizes a swipe or the finger count drops, it waits for all fingers to lift. This prevents a four-finger swipe from triggering a second action as you lift one finger.
 
 ### Taps, pinch, and spread
+
+With the default settings, the recognizer uses the following thresholds.
 
 - **Tap** with two, three, or four fingers. Land all fingers within 100 ms and lift them within 250 ms of the first touch. Keep movement within 0.04 normalized units. The action fires on the last lift, using the highest simultaneous finger count.
 - **Pinch** by moving two fingers toward each other. **Spread** by moving them apart. Each finger must move at least 0.035 normalized units in opposing directions, and the distance between them must change by at least 0.12 units. The same 75–800 ms window applies as for swipes.
@@ -103,5 +118,5 @@ References for the [device families](https://deepwiki.com/sukolsak/jitouch/5.3-d
 - Record custom keyboard shortcuts directly in the app.
 - Recognize circular movements.
 - Assign actions to different zones on the touch surface.
-- Show live finger positions on a virtual mouse and let users adjust sensitivity.
+- Show live finger positions on a virtual mouse.
 - Suppress conflicting native gestures where macOS permits it.

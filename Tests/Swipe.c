@@ -61,7 +61,55 @@ static void testPinchAndSpread(void) {
     assert(recognize(&session, NULL, 0, .2) == NoGesture);
 }
 
+static void testSensitivity(void) {
+    Contact start[] = {{1,.2,.5},{2,.6,.5}};
+    Contact shortSwipe[] = {{1,.3,.5},{2,.7,.5}};
+    Contact longSwipe[] = {{1,.4,.5},{2,.8,.5}};
+    Contact slightPinch[] = {{1,.25,.5},{2,.55,.5}};
+    GestureSensitivity settings = defaultSensitivity;
+    GestureSession session = {0};
+
+    recognize(&session, start, 2, 0);
+    assert(recognize(&session, shortSwipe, 2, .1) == NoGesture);
+    assert(recognize(&session, NULL, 0, .2) == NoGesture);
+
+    settings.swipeDistance = .08f;
+    settings.placementDelay = .15;
+    settings.motionTimeout = 1.2;
+    session.sensitivity = settings;
+    recognize(&session, start, 2, 0);
+    assert(recognize(&session, longSwipe, 2, .1) == NoGesture);
+    assert(recognize(&session, shortSwipe, 2, .2) == Right);
+    recognize(&session, NULL, 0, .3);
+
+    session.sensitivity = settings;
+    recognize(&session, start, 2, 0);
+    assert(recognize(&session, longSwipe, 2, 1) == Right);
+    recognize(&session, NULL, 0, 1.1);
+
+    settings.tapDuration = .4;
+    session.sensitivity = settings;
+    recognize(&session, start, 2, 0);
+    assert(recognize(&session, NULL, 0, .35) == Tap);
+
+    settings.pinchDistance = .08f;
+    settings.zoomSensitivity = 1;
+    session.sensitivity = settings;
+    recognize(&session, start, 2, 0);
+    assert(recognize(&session, slightPinch, 2, .2) == Pinch);
+    double delta;
+    assert(updateMagnification(&session, start, 2, &delta));
+    assert(delta > .105 && delta < .106);
+    recognize(&session, NULL, 0, .3);
+
+    session.sensitivity = defaultSensitivity;
+    recognize(&session, start, 2, 0);
+    assert(recognize(&session, slightPinch, 2, .2) == NoGesture);
+    assert(recognize(&session, NULL, 0, .35) == NoGesture);
+}
+
 int main(void) {
+    testSensitivity();
     testTaps();
     testPinchAndSpread();
     Contact start[] = {{1,.2,.5},{2,.4,.5},{3,.6,.5},{4,.8,.5}};

@@ -2,6 +2,15 @@
 #include <math.h>
 #include <string.h>
 
+const GestureSensitivity defaultSensitivity = {
+    .swipeDistance = 0.12f,
+    .pinchDistance = 0.12f,
+    .zoomSensitivity = 2.0,
+    .placementDelay = 0.075,
+    .tapDuration = 0.25,
+    .motionTimeout = 0.8
+};
+
 static float distanceBetween(Contact a, Contact b) {
     return hypotf(a.x - b.x, a.y - b.y);
 }
@@ -13,13 +22,13 @@ static GestureKind motion(const GestureSession *session, const Contact *points,
         hypotf(dx[0], dy[0]) >= 0.035f && hypotf(dx[1], dy[1]) >= 0.035f) {
         float change = distanceBetween(points[0], points[1])
                      - distanceBetween(session->start[0], session->start[1]);
-        if (fabsf(change) >= 0.12f) return change < 0 ? Pinch : Spread;
+        if (fabsf(change) >= session->sensitivity.pinchDistance) return change < 0 ? Pinch : Spread;
     }
 
     bool horizontal = fabsf(x) > fabsf(y);
     float along = horizontal ? x : y;
     float across = horizontal ? y : x;
-    if (fabsf(along) < 0.12f || fabsf(along) < 1.6f * fabsf(across)) return NoGesture;
+    if (fabsf(along) < session->sensitivity.swipeDistance || fabsf(along) < 1.6f * fabsf(across)) return NoGesture;
     for (int i = 0; i < session->peak; i++) {
         float movement = horizontal ? dx[i] : dy[i];
         if ((along > 0 ? movement : -movement) < 0.055f) return NoGesture;
@@ -31,7 +40,7 @@ static GestureKind motion(const GestureSession *session, const Contact *points,
 GestureKind recognize(GestureSession *session, const Contact *points, int count, double time) {
     if (count == 0) {
         bool tap = !session->locked && session->tapPossible && session->peak >= 2
-                && time - session->firstTouch <= 0.25;
+                && time - session->firstTouch <= session->sensitivity.tapDuration;
         *session = (GestureSession){0};
         return tap ? Tap : NoGesture;
     }
@@ -44,6 +53,7 @@ GestureKind recognize(GestureSession *session, const Contact *points, int count,
     }
     session->previousCount = count;
     if (!session->peak) {
+        if (!session->sensitivity.motionTimeout) session->sensitivity = defaultSensitivity;
         session->firstTouch = time;
         session->tapPossible = true;
     }
@@ -55,7 +65,7 @@ GestureKind recognize(GestureSession *session, const Contact *points, int count,
         return NoGesture;
     }
     if (session->peak == 1 && time - session->firstTouch > 0.1) return NoGesture;
-    if (time - session->began > 0.8) {
+    if (time - session->began > session->sensitivity.motionTimeout) {
         session->locked = true;
         return NoGesture;
     }
@@ -75,7 +85,7 @@ GestureKind recognize(GestureSession *session, const Contact *points, int count,
         y += dy[i] / count;
     }
 
-    if (count < 2 || count < session->peak || time - session->began < 0.075) return NoGesture;
+    if (count < 2 || count < session->peak || time - session->began < session->sensitivity.placementDelay) return NoGesture;
     GestureKind result = motion(session, points, dx, dy, x, y);
     if (result == Pinch || result == Spread)
         session->lastDistance = distanceBetween(points[0], points[1]);
@@ -95,7 +105,7 @@ bool updateMagnification(GestureSession *session, const Contact *points, int cou
     float change = distance - session->lastDistance;
     if (fabsf(change) >= 0.002f) {
         // Scaling by exp(change) makes equal outward and inward travel cancel.
-        *delta = expm1(2.0 * change);
+        *delta = expm1(session->sensitivity.zoomSensitivity * change);
         session->lastDistance = distance;
     }
     return true;

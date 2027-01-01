@@ -2,6 +2,7 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import "Mouse.h"
+#import "Sensitivity.h"
 
 static NSString *const global = @"*";
 
@@ -92,6 +93,7 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
 
 @interface App : NSObject <NSApplicationDelegate, NSMenuDelegate>
 @property(strong) NSStatusItem *status;
+@property(strong) SensitivityController *sensitivity;
 @property(copy) NSString *connection;
 @property(copy) NSString *lastGesture;
 @property(copy) NSString *scope;
@@ -112,6 +114,7 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     NSMenu *menu = [NSMenu new];
     menu.delegate = self;
     self.status.menu = menu;
+    self.sensitivity = [SensitivityController new];
     [self scan:nil];
 }
 
@@ -145,6 +148,9 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     if (self.lastGesture)
         [self add:[@"Last gesture · " stringByAppendingString:self.lastGesture] to:menu action:NULL data:nil];
     [self add:self.paused ? @"Resume actions" : @"Pause actions" to:menu action:@selector(toggle:) data:nil];
+    NSMenu *settings = [NSMenu new];
+    [self add:@"Settings" to:menu action:NULL data:nil].submenu = settings;
+    [self add:@"Sensitivity…" to:settings action:@selector(showSensitivity:) data:nil];
     [self add:@"Rescan devices" to:menu action:@selector(scan:) data:nil];
     [menu addItem:NSMenuItem.separatorItem];
 
@@ -187,6 +193,11 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     }
     [menu addItem:NSMenuItem.separatorItem];
     [self add:@"Quit Multi Magic Mouse" to:menu action:@selector(quit:) data:nil];
+}
+
+- (void)showSensitivity:(id)sender {
+    [NSApp activateIgnoringOtherApps:YES];
+    [self.sensitivity showWindow:sender];
 }
 
 - (void)toggle:(id)sender { self.paused = !self.paused; }

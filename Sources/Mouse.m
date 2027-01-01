@@ -19,6 +19,11 @@ static int (*stopDevice)(CFTypeRef);
 static GestureHandler onGesture;
 static GestureSession session;
 static ZoomHandler activeZoom;
+static GestureSensitivity sensitivity;
+
+void setSensitivity(GestureSensitivity settings) {
+    sensitivity = settings;
+}
 
 static void finishZoom(void) {
     if (activeZoom) activeZoom(0, true);
@@ -49,6 +54,8 @@ static int receive(CFTypeRef device, Touch *touches, int count, double time, int
             else if (delta != 0)
                 activeZoom(delta, false);
         }
+        // Keep thresholds stable until all contacts have lifted.
+        if (!session.peak && frame.count) session.sensitivity = sensitivity;
         // A tap completes on the empty frame, when recognize resets the session.
         int fingers = frame.count ? frame.count : session.peak;
         GestureKind kind = recognize(&session, frame.points, frame.count, time);
