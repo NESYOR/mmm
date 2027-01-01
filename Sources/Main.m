@@ -25,6 +25,8 @@ static BOOL canPostEvents(void) {
     return AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)options);
 }
 
+static TapSequence taps;
+
 static void clickAtPointer(void) {
     if (!AXIsProcessTrusted()) return;
     CGEventRef current = CGEventCreate(NULL);
@@ -35,8 +37,10 @@ static void clickAtPointer(void) {
     CGEventRef down = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseDown, location, kCGMouseButtonLeft);
     CGEventRef up = CGEventCreateMouseEvent(NULL, kCGEventLeftMouseUp, location, kCGMouseButtonLeft);
     if (down && up) {
-        CGEventSetIntegerValueField(down, kCGMouseEventClickState, 1);
-        CGEventSetIntegerValueField(up, kCGMouseEventClickState, 1);
+        int clicks = tapClickCount(&taps, NSProcessInfo.processInfo.systemUptime,
+                                   location.x, location.y, NSEvent.doubleClickInterval);
+        CGEventSetIntegerValueField(down, kCGMouseEventClickState, clicks);
+        CGEventSetIntegerValueField(up, kCGMouseEventClickState, clicks);
         CGEventPost(kCGHIDEventTap, down);
         CGEventPost(kCGHIDEventTap, up);
     }
@@ -158,6 +162,7 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
 }
 
 - (void)scan:(id)sender {
+    taps.pending = false;
     self.connection = connectMouse(^ZoomHandler(int count, GestureKind kind) {
         if (count == 1 && !self.tapToClick) return nil;
         self.lastGesture = gesture(count, kind);
@@ -166,6 +171,7 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
             clickAtPointer();
             return nil;
         }
+        taps.pending = false;
         NSString *bundle = NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier;
         return runAction([self actionFor:self.lastGesture scope:bundle ?: global], kind);
     });
@@ -234,6 +240,7 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
 }
 
 - (void)toggleTapToClick:(id)sender {
+    taps.pending = false;
     self.tapToClick = !self.tapToClick;
     [NSUserDefaults.standardUserDefaults setBool:self.tapToClick forKey:@"tapToClick"];
     if (self.tapToClick) canPostEvents();
@@ -244,7 +251,10 @@ static ZoomHandler runAction(NSDictionary *action, GestureKind gestureKind) {
     [self.sensitivity showWindow:sender];
 }
 
-- (void)toggle:(id)sender { self.paused = !self.paused; }
+- (void)toggle:(id)sender {
+    taps.pending = false;
+    self.paused = !self.paused;
+}
 - (void)quit:(id)sender { [NSApp terminate:nil]; }
 - (void)test:(NSMenuItem *)sender { runAction(sender.representedObject, NoGesture); }
 

@@ -16,7 +16,7 @@ Choose **Pause actions** to test recognition without running mappings. The menu 
 
 ## Tap to click
 
-Enable **Settings → Tap to Click** in the mouse menu and allow Accessibility access when prompted. Rest the pointer over an item, lightly tap the mouse with one finger, then lift. The app sends a single left click at the pointer when you lift. The setting starts off, applies across apps, and persists across restarts.
+Enable **Settings → Tap to Click** in the mouse menu and allow Accessibility access when prompted. Rest the pointer over an item, lightly tap the mouse with one finger, then lift. The first lift clicks immediately. Tap again within the macOS double-click interval and within four screen points of the first click to double-click. For example, double-tap a folder in Finder to open it. The setting starts off, applies across apps, and persists across restarts.
 
 The default maximum tap duration is 250 ms. Adjust it under **Settings → Sensitivity…**. A long hold, finger movement beyond the tap threshold, or a detected physical button press or scroll cancels the click. **Pause actions** also pauses tap to click.
 

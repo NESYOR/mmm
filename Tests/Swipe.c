@@ -2,6 +2,17 @@
 #include <assert.h>
 #include <stdio.h>
 
+static void testDoubleTap(void) {
+    TapSequence taps = {0};
+    assert(tapClickCount(&taps, 1, 100, 100, .5) == 1);
+    assert(tapClickCount(&taps, 1.25, 102, 101, .5) == 2);
+    assert(tapClickCount(&taps, 1.5, 102, 101, .5) == 1);
+    // Moving to a new target or exceeding the configured interval starts a new pair.
+    assert(tapClickCount(&taps, 1.75, 110, 101, .5) == 1);
+    assert(tapClickCount(&taps, 2, 110, 101, .2) == 1);
+    assert(tapClickCount(&taps, 2.25, 110, 101, .25) == 2);
+}
+
 static void testSingleTap(void) {
     Contact start = {1,.5,.5};
     Contact jitter = {1,.51,.5};
@@ -133,6 +144,7 @@ static void testSensitivity(void) {
 
 int main(void) {
     testSensitivity();
+    testDoubleTap();
     testSingleTap();
     testTaps();
     testPinchAndSpread();

@@ -112,3 +112,15 @@ bool updateMagnification(GestureSession *session, const Contact *points, int cou
     }
     return true;
 }
+
+int tapClickCount(TapSequence *sequence, double time, double x, double y, double interval) {
+    double elapsed = time - sequence->time;
+    // Allow a small amount of pointer drift between lifts, measured in screen points.
+    if (sequence->pending && elapsed > 0 && elapsed <= interval &&
+        hypot(x - sequence->x, y - sequence->y) <= 4.0) {
+        sequence->pending = false;
+        return 2;
+    }
+    *sequence = (TapSequence){.pending = true, .time = time, .x = x, .y = y};
+    return 1;
+}

@@ -35,3 +35,10 @@ GestureKind recognize(GestureSession *session, const Contact *points, int count,
 
 // After a pinch or spread, follow the original pair until either contact leaves.
 bool updateMagnification(GestureSession *session, const Contact *points, int count, double *delta);
+
+typedef struct {
+    bool pending;
+    double time, x, y;
+} TapSequence;
+
+int tapClickCount(TapSequence *sequence, double time, double x, double y, double interval);
